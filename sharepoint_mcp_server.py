@@ -28,7 +28,19 @@ class SharePointMCPServer:
             drive_id=os.getenv("SHAREPOINT_DRIVE_ID")
         )
         self.access_token = None
-        
+
+    def _get_drive_path(self) -> str:
+        """
+        Get the drive path segment for Graph API URLs
+
+        Returns:
+            '/drives/{drive_id}/' if drive_id is configured
+            '/drive/' if using default drive (backward compatible)
+        """
+        if self.config.drive_id:
+            return f"/drives/{self.config.drive_id}/"
+        return "/drive/"
+
     def get_access_token(self) -> Optional[str]:
         """Get OAuth2 access token for SharePoint"""
         try:
@@ -67,9 +79,9 @@ class SharePointMCPServer:
             
             # Build URL based on whether we're looking at root or specific folder
             if folder_id:
-                files_url = f"https://graph.microsoft.com/v1.0/sites/{self.config.site_id}/drive/items/{folder_id}/children"
+                files_url = f"https://graph.microsoft.com/v1.0/sites/{self.config.site_id}{self._get_drive_path()}items/{folder_id}/children"
             else:
-                files_url = f"https://graph.microsoft.com/v1.0/sites/{self.config.site_id}/drive/root/children"
+                files_url = f"https://graph.microsoft.com/v1.0/sites/{self.config.site_id}{self._get_drive_path()}root/children"
             
             # Add pagination and ordering
             files_url += f"?$top={min(max_files, 100)}&$orderby=lastModifiedDateTime desc"
@@ -116,8 +128,8 @@ class SharePointMCPServer:
                 'Authorization': f'Bearer {self.access_token}',
                 'Content-Type': 'application/json'
             }
-            
-            folder_url = f"https://graph.microsoft.com/v1.0/sites/{self.config.site_id}/drive/items/{folder_id}/children"
+
+            folder_url = f"https://graph.microsoft.com/v1.0/sites/{self.config.site_id}{self._get_drive_path()}items/{folder_id}/children"
             folder_url += f"?$top={min(max_files, 100)}&$orderby=lastModifiedDateTime desc"
             
             response = requests.get(folder_url, headers=headers)
@@ -158,7 +170,7 @@ class SharePointMCPServer:
         
         try:
             # First get file metadata to check size
-            file_info_url = f"https://graph.microsoft.com/v1.0/sites/{self.config.site_id}/drive/items/{file_id}"
+            file_info_url = f"https://graph.microsoft.com/v1.0/sites/{self.config.site_id}{self._get_drive_path()}items/{file_id}"
             headers = {
                 'Authorization': f'Bearer {self.access_token}',
                 'Content-Type': 'application/json'
@@ -182,7 +194,7 @@ class SharePointMCPServer:
                 return f"File '{file_name}' is a binary file ({mime_type}). Only text files can be read."
             
             # Get file content
-            file_url = f"https://graph.microsoft.com/v1.0/sites/{self.config.site_id}/drive/items/{file_id}/content"
+            file_url = f"https://graph.microsoft.com/v1.0/sites/{self.config.site_id}{self._get_drive_path()}items/{file_id}/content"
             headers = {
                 'Authorization': f'Bearer {self.access_token}'
             }
