@@ -217,6 +217,48 @@ class SharePointMCPServer:
             print(f"Error getting file content: {e}")
             return f"Error retrieving file content: {str(e)}"
 
+    def list_drives(self) -> List[Dict[str, Any]]:
+        """
+        List all available drives (document libraries) in the SharePoint site
+
+        Returns:
+            List of drives with their IDs, names, types, and URLs
+        """
+        if not self.access_token:
+            if not self.get_access_token():
+                return [{'error': 'Failed to authenticate'}]
+
+        try:
+            headers = {
+                'Authorization': f'Bearer {self.access_token}',
+                'Content-Type': 'application/json'
+            }
+
+            drives_url = f"https://graph.microsoft.com/v1.0/sites/{self.config.site_id}/drives"
+            response = requests.get(drives_url, headers=headers)
+            response.raise_for_status()
+
+            drives_data = response.json()
+            drives = []
+
+            for idx, drive in enumerate(drives_data.get('value', []), 1):
+                drive_info = {
+                    'index': idx,
+                    'name': drive.get('name', ''),
+                    'id': drive.get('id', ''),
+                    'type': drive.get('driveType', ''),
+                    'webUrl': drive.get('webUrl', ''),
+                    'description': drive.get('description', ''),
+                    'is_default': idx == 1  # First drive is usually the default
+                }
+                drives.append(drive_info)
+
+            return drives
+
+        except Exception as e:
+            print(f"Error listing drives: {e}")
+            return [{'error': f'Failed to list drives: {str(e)}'}]
+
 # Initialize the SharePoint server
 sharepoint_server = SharePointMCPServer()
 
@@ -276,7 +318,7 @@ def get_sharepoint_file_content(file_id: str, max_size_kb: int = 5) -> Optional[
 def test_sharepoint_connection() -> Dict[str, Any]:
     """
     Test the connection to SharePoint by attempting to get an access token.
-    
+
     Returns:
         Connection status and configuration info
     """
@@ -286,8 +328,22 @@ def test_sharepoint_connection() -> Dict[str, Any]:
         "site_id": sharepoint_server.config.site_id,
         "tenant_id": sharepoint_server.config.tenant_id,
         "client_id": sharepoint_server.config.client_id,
+        "drive_id": sharepoint_server.config.drive_id or "default",
         "token_available": sharepoint_server.access_token is not None
     }
+
+@mcp.tool()
+def list_drives() -> List[Dict[str, Any]]:
+    """
+    List all available drives (document libraries) in the SharePoint site.
+
+    This helps discover drive IDs needed for the SHAREPOINT_DRIVE_ID configuration.
+
+    Returns:
+        List of drives with their metadata including name, ID, type, and URL.
+        The first drive is typically the default drive used when SHAREPOINT_DRIVE_ID is not set.
+    """
+    return sharepoint_server.list_drives()
 
 if __name__ == "__main__":
     # Check if environment variables are set
