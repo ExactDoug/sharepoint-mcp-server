@@ -16,6 +16,7 @@ class SharePointConfig(BaseModel):
     client_id: str
     client_secret: str
     tenant_id: str
+    drive_id: Optional[str] = None
 
 class SharePointMCPServer:
     def __init__(self):
@@ -23,7 +24,8 @@ class SharePointMCPServer:
             site_id=os.getenv("SHAREPOINT_SITE_ID", ""),
             client_id=os.getenv("SHAREPOINT_CLIENT_ID", ""),
             client_secret=os.getenv("SHAREPOINT_CLIENT_SECRET", ""),
-            tenant_id=os.getenv("SHAREPOINT_TENANT_ID", "")
+            tenant_id=os.getenv("SHAREPOINT_TENANT_ID", ""),
+            drive_id=os.getenv("SHAREPOINT_DRIVE_ID")
         )
         self.access_token = None
         
