@@ -63,6 +63,52 @@ export SHAREPOINT_CLIENT_SECRET="your-client-secret"
 export SHAREPOINT_TENANT_ID="your-tenant-id"
 ```
 
+### Optional: Accessing Specific Document Libraries
+
+By default, the server accesses the default document library ("Shared Documents"). To access a different document library (e.g., "DevCodebase"), specify its drive ID:
+
+```bash
+export SHAREPOINT_DRIVE_ID="your-drive-id"
+```
+
+#### Finding Your Drive ID
+
+**Option 1: Use the MCP Tool (Recommended)**
+
+Use the `list_drives` MCP tool to discover available drives:
+
+```python
+# From Claude Code or any MCP client
+list_drives()
+```
+
+This returns a list of all drives with their IDs, names, and URLs. Copy the drive ID for your target library.
+
+**Option 2: Use the Standalone Script**
+
+Alternatively, use the included `discover_drives.py` script:
+
+```bash
+# Set your SharePoint credentials (same as above)
+export SHAREPOINT_SITE_ID="your-site-id"
+export SHAREPOINT_CLIENT_ID="your-client-id"
+export SHAREPOINT_CLIENT_SECRET="your-client-secret"
+export SHAREPOINT_TENANT_ID="your-tenant-id"
+
+# Run discovery script
+python discover_drives.py
+```
+
+The script displays all document libraries with their drive IDs. Copy the drive ID for your target library and set it as `SHAREPOINT_DRIVE_ID`.
+
+**Example**:
+```bash
+# To access "DevCodebase" library:
+export SHAREPOINT_DRIVE_ID="b!xyz123..."
+```
+
+**Note**: If `SHAREPOINT_DRIVE_ID` is not set, the server uses the default document library.
+
 ### Finding Your SharePoint Site ID
 
 You can find your SharePoint site ID using Microsoft Graph Explorer or by using the following URL format:
@@ -122,6 +168,22 @@ Tests the connection to SharePoint by attempting to get an access token.
 **Parameters:** None
 
 **Returns:** Connection status and configuration info.
+
+#### 5. `list_drives`
+Lists all available drives (document libraries) in the SharePoint site.
+
+**Parameters:** None
+
+**Returns:** List of drives with their metadata including:
+- `index`: Drive number
+- `name`: Display name of the document library
+- `id`: Drive ID (needed for `SHAREPOINT_DRIVE_ID` configuration)
+- `type`: Drive type (usually "documentLibrary")
+- `webUrl`: Direct URL to the library
+- `description`: Library description (if available)
+- `is_default`: Whether this is the default drive (first drive)
+
+**Use Case:** Use this tool to discover the drive ID needed to configure access to specific document libraries via the `SHAREPOINT_DRIVE_ID` environment variable.
 
 ## Security Features
 
